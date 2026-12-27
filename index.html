@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mon atelier – gestionnaire micro-entreprise</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--p:#7c4dff;--p2:#ff6fb5;--bg:#fbf8ff;--t:#2b2540;--m:#857d9c;--ok:#22b07d;--w:#f5a623;--r:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--t);min-height:100vh}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at 10% 0,#e9ddff 0,transparent 40%),radial-gradient(circle at 90% 20%,#ffe0f0 0,transparent 35%),radial-gradient(circle at 50% 100%,#dff3ff 0,transparent 40%)}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-14px) rotate(8deg)}}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes shine{to{background-position:200% center}}
+.fx>*{animation:up .5s both}.fx>*:nth-child(2){animation-delay:.07s}.fx>*:nth-child(3){animation-delay:.14s}.fx>*:nth-child(4){animation-delay:.21s}.fx>*:nth-child(5){animation-delay:.28s}.fx>*:nth-child(n+6){animation-delay:.34s}
+header{background:linear-gradient(120deg,var(--p),var(--p2));color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;box-shadow:0 4px 20px #7c4dff44}
+header b{font-size:1.15em}
+nav{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;position:sticky;top:0;z-index:5;background:#fffc;backdrop-filter:blur(10px);border-bottom:1px solid #eee}
+nav button{border:0;background:transparent;color:var(--m);padding:9px 16px;border-radius:30px;cursor:pointer;font-weight:600;white-space:nowrap;transition:.25s}
+nav button:hover{background:#f0eaff;color:var(--p)}nav button.on{background:linear-gradient(120deg,var(--p),var(--p2));color:#fff;box-shadow:0 4px 12px #7c4dff55}
+main{max-width:960px;margin:0 auto;padding:20px 16px 60px}
+.card{background:#fff;border-radius:var(--r);padding:18px;margin-bottom:16px;box-shadow:0 2px 14px #5b3fb41a;transition:.3s}
+.card:hover{transform:translateY(-2px);box-shadow:0 8px 24px #5b3fb426}
+h2{margin:.1em 0 .5em}h3{margin:.1em 0}
+.hero{background:linear-gradient(120deg,var(--p),var(--p2));color:#fff;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.hero p{margin:.3em 0;opacity:.95}
+.ring{position:relative;width:120px;height:120px;flex:none}.ring svg{transform:rotate(-90deg)}.ring circle{fill:none;stroke-width:11;stroke-linecap:round}
+.ring .bg{stroke:#ffffff44}.ring .fg{stroke:#fff;transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:1.6em}
+.bar{height:10px;background:#f0ecf8;border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ok),#7be0b6);border-radius:8px;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+input,select,textarea{font:inherit;padding:9px 12px;border:1.5px solid #e6e0f5;border-radius:12px;max-width:100%;background:#fff;transition:.2s}
+input:focus,select:focus{outline:0;border-color:var(--p);box-shadow:0 0 0 4px #7c4dff22}
+.btn{font:inherit;font-weight:600;padding:9px 18px;border:0;border-radius:30px;cursor:pointer;color:#fff;background:linear-gradient(120deg,var(--p),var(--p2));transition:.2s}
+.btn:hover{transform:scale(1.05);box-shadow:0 6px 16px #7c4dff55}.btn.sec{background:#f0eaff;color:var(--p)}.btn.g{background:#fff;color:#444;border:1.5px solid #ddd;display:flex;gap:10px;align-items:center;justify-content:center;width:100%}
+.btn.sm{padding:5px 10px}
+.phase{border-left:6px solid var(--c)}
+.phase h3{cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.chip{font-size:.75em;padding:3px 10px;border-radius:20px;background:color-mix(in srgb,var(--c) 18%,#fff);color:var(--c);font-weight:700}
+.task{display:flex;gap:12px;padding:12px 4px;border-bottom:1px dashed #eee;align-items:flex-start;animation:up .35s both}
+.task input[type=checkbox]{width:22px;height:22px;accent-color:var(--ok);cursor:pointer;margin-top:2px}
+.task.fait .tt{text-decoration:line-through;color:var(--m)}.tt{font-weight:600}.d{color:var(--m);font-size:.88em}
+.late{color:#e0446a;font-weight:700}
+.alert{background:#fff6e5;border-left:5px solid var(--w);padding:12px 14px;border-radius:12px;margin:10px 0;font-size:.93em}
+.alert.b{background:#eef6ff;border-color:#4a9bff}.alert.v{background:#eefaf4;border-color:var(--ok)}
+table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1px solid #f1eef8;text-align:left;font-size:.93em}
+.big{font-size:1.9em;font-weight:800;background:linear-gradient(120deg,var(--p),var(--p2));-webkit-background-clip:text;color:transparent}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.hide{display:none}.kan{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.kcol{background:#f7f3ff;border-radius:14px;padding:10px;min-height:120px}.kcol h4{margin:4px 0 8px}
+.pc{background:#fff;border-radius:12px;padding:10px;margin-bottom:8px;box-shadow:0 1px 6px #0001;animation:pop .4s both}
+.auth{min-height:100vh;display:grid;place-items:center;padding:20px;position:relative;overflow:hidden}
+.auth .box{background:#fff;border-radius:26px;padding:30px;max-width:400px;width:100%;box-shadow:0 20px 60px #7c4dff33;animation:up .7s both;z-index:2}
+.auth h1{margin:0;font-size:1.7em;background:linear-gradient(120deg,var(--p),var(--p2));-webkit-background-clip:text;color:transparent}
+.fl{position:absolute;font-size:2.4em;animation:float 6s ease-in-out infinite;opacity:.8}
+.sep{text-align:center;color:var(--m);margin:12px 0;font-size:.85em}
+#cf{position:fixed;inset:0;pointer-events:none;z-index:99}
+.idea{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed #eee}.idea input{accent-color:var(--p2);width:18px;height:18px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--t);color:#fff;padding:10px 20px;border-radius:30px;z-index:100;animation:up .3s both}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="cf"></canvas>
+<div id="auth" class="auth hide">
+ <span class="fl" style="left:8%;top:12%">🧶</span><span class="fl" style="right:10%;top:18%;animation-delay:1s">✂️</span><span class="fl" style="left:15%;bottom:14%;animation-delay:2s">🌸</span><span class="fl" style="right:14%;bottom:12%;animation-delay:3s">✨</span>
+ <div class="box"><h1>🧶 Mon atelier</h1><p class="d">Ton gestionnaire pour créer et lancer ta micro-entreprise, étape par étape.</p>
+ <button class="btn g" onclick="google()"><svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.7 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.4 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.9-4.7l-7.8-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continuer avec Google</button>
+ <div class="sep">ou avec ton email</div>
+ <div class="row"><input id="em" type="email" placeholder="Email" style="flex:1"></div><div class="row"><input id="pw" type="password" placeholder="Mot de passe (8 caractères min.)" style="flex:1"></div>
+ <div class="row"><button class="btn" onclick="login()">Me connecter</button><button class="btn sec" onclick="signup()">Créer un compte</button></div><p id="amsg" class="d"></p></div></div>
+<div id="app" class="hide"><header><b>🧶 Mon atelier</b><span id="who"></span></header><nav id="nav"></nav><main id="view"></main></div>
+<script>
+const sb=supabase.createClient("https://icxcsboygvvovcekexnj.supabase.co","sb_publishable_OSYNBPFPVs8kfuD72qkUWA_QeidcQVf");
+const ABAT={vente:.71,service:.5,liberal:.34},PLAF={vente:203100,service:83600,liberal:83600};
+const ST={a_faire:"À faire",en_cours:"En cours",fait:"Fait ✅"},COL={1:"#e0446a",2:"#f5a623",3:"#7c4dff",4:"#ff6a3d",5:"#e040a0",6:"#22b07d"},ICO={1:"💗",2:"💡",3:"📑",4:"🛍️",5:"📣",6:"📊"};
+const IDEAS=["Photo de mes outils de création","Avant/après d'un patron","Coulisses : ma table de travail","Astuce du jour (crochet / Cricut)","Présentation d'un nouveau produit","Tuto en 3 étapes","Ma palette de couleurs du mois","Réponse à une question fréquente","Mise en avant d'un avis client","Idée cadeau (thème du mois)","Mockup produit sur fond coloré","Mon histoire : pourquoi je crée","Test d'un matériel","Challenge créatif de la semaine","Inspiration saisonnière","Mini-jeu / sondage en story","Épingle Pinterest : tutoriel","Épingle Pinterest : idée déco","Épingle Pinterest : liste de matériel","Remerciement après une vente"];
+let S={phases:[],tasks:[],products:[],income:[],expenses:[],goals:null},tab="home",openP=1;
+const $=s=>document.querySelector(s),eur=n=>(+n||0).toLocaleString("fr-FR",{style:"currency",currency:"EUR"});
+const esc=s=>(s??"").toString().replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const today=()=>new Date().toISOString().slice(0,10),pct=(a,b)=>b?Math.round(a/b*100):0;
+const msg=t=>$("#amsg").textContent=t;
+function toast(t){const e=document.createElement("div");e.className="toast";e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2200)}
+function confetti(){const c=$("#cf"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;const P=[...Array(120)].map(()=>({x:innerWidth/2,y:innerHeight/3,vx:(Math.random()-.5)*14,vy:Math.random()*-12-3,s:4+Math.random()*6,c:`hsl(${Math.random()*360},85%,60%)`,r:Math.random()*6}));let f=0;(function a(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.35;p.r+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);x.restore()});if(++f<110)requestAnimationFrame(a);else x.clearRect(0,0,c.width,c.height)})()}
+async function google(){const{error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}});if(error)msg(error.message)}
+async function login(){const{error}=await sb.auth.signInWithPassword({email:$("#em").value,password:$("#pw").value});if(error)msg(error.message);else boot()}
+async function signup(){const{data,error}=await sb.auth.signUp({email:$("#em").value,password:$("#pw").value});if(error)return msg(error.message);msg(data.session?"Compte créé !":"Compte créé : confirme ton email puis connecte-toi.");if(data.session)boot()}
+async function logout(){await sb.auth.signOut();location.reload()}
+async function boot(){const{data:{session}}=await sb.auth.getSession();
+ if(!session){$("#auth").classList.remove("hide");$("#app").classList.add("hide");return}
+ $("#auth").classList.add("hide");$("#app").classList.remove("hide");
+ const n=session.user.user_metadata?.full_name||session.user.email;
+ $("#who").innerHTML=esc(n)+' <button class="btn sm sec" onclick="logout()">Déconnexion</button>';
+ await load();if(!S.tasks.length){await sb.rpc("init_my_plan",{start_date:today()});await load()}render()}
+async function load(){const q=t=>sb.from(t).select("*");
+ const[p,t,pr,i,e,g]=await Promise.all([q("phases").order("id"),q("tasks").order("due_date"),q("products").order("created_at"),q("income").order("entry_date",{ascending:false}),q("expenses").order("entry_date",{ascending:false}),q("goals").maybeSingle()]);
+ S={phases:p.data||[],tasks:t.data||[],products:pr.data||[],income:i.data||[],expenses:e.data||[],goals:g.data}}
+function render(){const tabs=[["home","🏠 Accueil"],["tasks","🗺️ Mon plan"],["products","🧵 Produits"],["calc","🧮 Prix"],["money","💶 Finances"],["promo","📣 Promo"],["help","🆘 Droits"]];
+ $("#nav").innerHTML=tabs.map(([k,l])=>`<button class="${tab==k?"on":""}" onclick="tab='${k}';render();scrollTo(0,0)">${l}</button>`).join("");
+ $("#view").className="fx";$("#view").innerHTML={home,tasks,products,calc,money,promo,help}[tab]();if(tab=="calc")rc()}
+function home(){const done=S.tasks.filter(t=>t.status=="fait").length,tot=S.tasks.length,p=pct(done,tot),C=2*Math.PI*49;
+ const next=S.tasks.filter(t=>t.status!="fait").slice(0,3),late=S.tasks.filter(t=>t.status!="fait"&&t.due_date&&t.due_date<today()).length;
+ const m=today().slice(0,7),ca=S.income.filter(x=>x.entry_date.startsWith(m)).reduce((a,x)=>a+ +x.amount,0),obj=S.goals?.monthly_target||300;
+ const phase=S.phases.find(ph=>S.tasks.some(t=>t.phase_id==ph.id&&t.status!="fait"));
+ return`<div class="card hero"><div class="ring"><svg width="120" height="120"><circle class="bg" cx="60" cy="60" r="49"/><circle class="fg" cx="60" cy="60" r="49" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p/100)}"/></svg><b>${p}%</b></div>
+ <div style="flex:1"><h2 style="margin:0">Coucou 💜</h2><p>${done} étape${done>1?"s":""} sur ${tot} terminée${done>1?"s":""}. Tu avances à ton rythme, sans pression.</p>${phase?`<p>📍 Tu es en phase <b>${phase.id} · ${esc(phase.name)}</b></p>`:"<p>🎉 Tout est fait !</p>"}${late?`<p>⏰ ${late} étape(s) à replanifier, pas grave !</p>`:""}</div></div>
+ <div class="card"><h3>✨ Mes 3 prochaines étapes</h3>${next.map(t=>`<div class="task"><input type="checkbox" onchange="setSt('${t.id}','fait')"><div><div class="tt">${esc(t.title)}</div><div class="d">${esc(t.description)} · pour le ${t.due_date||"-"}</div></div></div>`).join("")||"Bravo !"}</div>
+ <div class="grid"><div class="card"><div class="d">CA du mois</div><div class="big">${eur(ca)}</div><div class="bar"><i style="width:${Math.min(100,pct(ca,obj))}%"></i></div><div class="d">Objectif ${eur(obj)}</div></div>
+ <div class="card"><div class="d">Produits en ligne</div><div class="big">${S.products.filter(p=>p.status=="en_ligne").length}</div><div class="d">${S.products.length} au total</div></div></div>
+ <div class="alert">⚠️ Avant de t'immatriculer : parles-en à ton médecin, à la CPAM, à France Travail et à la CAF (phase 1).</div>`}
+function tasks(){return S.phases.map(ph=>{const ts=S.tasks.filter(t=>t.phase_id==ph.id),d=ts.filter(t=>t.status=="fait").length;
+ return`<div class="card phase" style="--c:${COL[ph.id]}"><h3 onclick="openP=${openP==ph.id?0:ph.id};render()"><span>${ICO[ph.id]} ${ph.id}. ${esc(ph.name)}</span><span class="chip">${d}/${ts.length}</span></h3><div class="bar" style="margin:8px 0"><i style="width:${pct(d,ts.length)}%"></i></div><div class="d">${esc(ph.description)}</div>
+ ${openP==ph.id?ts.map(t=>`<div class="task ${t.status}"><input type="checkbox" ${t.status=="fait"?"checked":""} onchange="setSt('${t.id}',this.checked?'fait':'a_faire')"><div style="flex:1"><div class="tt">${esc(t.title)}</div><div class="d">${esc(t.description)}${t.status!="fait"&&t.due_date&&t.due_date<today()?' <span class="late">· à replanifier</span>':""}</div>
+ <div class="row"><select onchange="setSt('${t.id}',this.value)">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${t.status==k?"selected":""}>${v}</option>`).join("")}</select><input type="date" value="${t.due_date||""}" onchange="upd('tasks','${t.id}',{due_date:this.value||null})"><input placeholder="Mes notes" value="${esc(t.notes)}" onchange="upd('tasks','${t.id}',{notes:this.value})"></div></div></div>`).join(""):""}</div>`}).join("")}
+async function upd(tb,id,v){await sb.from(tb).update(v).eq("id",id);await load()}
+async function setSt(id,s){await upd("tasks",id,{status:s,completed_at:s=="fait"?new Date().toISOString():null});if(s=="fait"){confetti();toast("Bravo, une étape de plus ! 🎉")}render()}
+function products(){const L={idee:"💡 Idées",en_creation:"✂️ En création",pret:"📦 Prêts",en_ligne:"🛍️ En ligne"};
+ return`<div class="card"><h2>Mes produits</h2><div class="row"><input id="pn" placeholder="Nom du produit"><select id="pt"><option>Patron PDF</option><option>Stickers</option><option>Marque-pages</option><option>Crochet</option><option>Autre</option></select><input id="pc" type="number" step="0.01" placeholder="Coût €" style="width:90px"><input id="pp" type="number" step="0.01" placeholder="Prix €" style="width:90px"><button class="btn" onclick="addP()">＋ Ajouter</button></div>
+ <p class="d">Conseil : commence avec 1 seul produit test, de préférence un patron PDF (ni stock, ni envoi).</p></div>
+ <div class="kan">${Object.entries(L).map(([k,l])=>`<div class="kcol"><h4>${l}</h4>${S.products.filter(p=>p.status==k).map(p=>`<div class="pc"><b>${esc(p.name)}</b><div class="d">${esc(p.type)} · ${eur(p.price)} (marge ${eur(p.price-p.cost)})</div><div class="row"><select onchange="upd('products','${p.id}',{status:this.value}).then(render)">${Object.entries(L).map(([a,b])=>`<option value="${a}" ${p.status==a?"selected":""}>${b}</option>`).join("")}</select><button class="btn sm sec" onclick="del('products','${p.id}')">🗑</button></div></div>`).join("")}</div>`).join("")}</div>`}
+async function addP(){if(!$("#pn").value)return;await sb.from("products").insert({name:$("#pn").value,type:$("#pt").value,cost:+$("#pc").value||0,price:+$("#pp").value||0});await load();render();toast("Produit ajouté ✨")}
+async function del(tb,id){if(!confirm("Supprimer ?"))return;await sb.from(tb).delete().eq("id",id);await load();render()}
+function calc(){return`<div class="card"><h2>🧮 Calculateur de prix</h2><p class="d">Les taux sont modifiables : vérifie-les sur Etsy et sur ton espace URSSAF.</p>
+ <div class="row"><label>Coût matière €</label><input id="k1" type="number" value="0.5" step="0.01" oninput="rc()" style="width:90px"><label>Temps (h)</label><input id="k2" type="number" value="2" step="0.25" oninput="rc()" style="width:80px"><label>Tarif horaire visé €</label><input id="k3" type="number" value="10" oninput="rc()" style="width:80px"></div>
+ <div class="row"><label>Frais Etsy %</label><input id="k4" type="number" value="10.5" step="0.1" oninput="rc()" style="width:80px"><label>Frais fixes €</label><input id="k5" type="number" value="0.5" step="0.01" oninput="rc()" style="width:80px"><label>Cotisations %</label><input id="k6" type="number" value="12.3" step="0.1" oninput="rc()" style="width:80px"></div>
+ <div class="alert v">Prix de vente minimum conseillé : <span class="big" id="kr">-</span><div class="d" id="kd"></div></div></div>`}
+function rc(){const v=i=>+$("#k"+i).value||0,cost=v(1)+v(2)*v(3),rate=(v(4)+v(6))/100,pr=(cost+v(5))/(1-rate);$("#kr").textContent=eur(pr);$("#kd").textContent=`Revient à ${eur(cost)} + frais ; il te reste ${eur(pr*(1-rate)-v(5)-v(1))} pour ton travail.`}
+function money(){const g=S.goals||{monthly_target:300,activity_type:"vente"},ty=g.activity_type||"vente",yr=today().slice(0,4),m=today().slice(0,7);
+ const sum=(a,p)=>a.filter(x=>x.entry_date.startsWith(p)).reduce((s,x)=>s+ +x.amount,0),caY=sum(S.income,yr),caM=sum(S.income,m),exM=sum(S.expenses,m);
+ const months=[...Array(6)].map((_,i)=>{const d=new Date();d.setMonth(d.getMonth()-5+i);const k=d.toISOString().slice(0,7);return[d.toLocaleDateString("fr-FR",{month:"short"}),sum(S.income,k)]}),mx=Math.max(1,...months.map(x=>x[1]));
+ return`<div class="grid"><div class="card"><div class="d">CA du mois</div><div class="big">${eur(caM)}</div></div><div class="card"><div class="d">Dépenses du mois</div><div class="big">${eur(exM)}</div></div><div class="card"><div class="d">CA net après abattement (CAF, France Travail)</div><div class="big">${eur(caM*(1-ABAT[ty]))}</div></div></div>
+ <div class="card"><h3>📈 6 derniers mois</h3><div style="display:flex;gap:10px;align-items:flex-end;height:130px">${months.map(([l,v])=>`<div style="flex:1;text-align:center"><div style="height:${Math.max(4,v/mx*100)}px;background:linear-gradient(var(--p2),var(--p));border-radius:8px 8px 0 0;transition:.8s"></div><div class="d">${l}<br>${Math.round(v)}€</div></div>`).join("")}</div></div>
+ <div class="card"><h3>🎯 Mon objectif</h3><div class="row"><input id="gt" type="number" value="${g.monthly_target}" style="width:100px"> €/mois<select id="gy"><option value="vente" ${ty=="vente"?"selected":""}>Vente (abattement 71 %)</option><option value="service" ${ty=="service"?"selected":""}>Prestation (50 %)</option><option value="liberal" ${ty=="liberal"?"selected":""}>Libéral (34 %)</option></select><button class="btn" onclick="saveG()">Enregistrer</button></div>
+ <div class="bar"><i style="width:${Math.min(100,pct(caY,PLAF[ty]))}%"></i></div><p class="d">CA de l'année : ${eur(caY)} / plafond ${eur(PLAF[ty])}</p></div>
+ <div class="card"><h3>＋ Une vente</h3><div class="row"><input id="id" type="date" value="${today()}"><input id="ia" type="number" step="0.01" placeholder="Montant €"><input id="in" placeholder="Note"><button class="btn" onclick="addI()">Ajouter</button></div>
+ <table>${S.income.slice(0,12).map(x=>`<tr><td>${x.entry_date}</td><td>${eur(x.amount)}</td><td>${esc(x.note)}</td><td><button class="btn sm sec" onclick="del('income','${x.id}')">🗑</button></td></tr>`).join("")}</table></div>
+ <div class="card"><h3>＋ Une dépense</h3><div class="row"><input id="ed" type="date" value="${today()}"><input id="ea" type="number" step="0.01" placeholder="Montant €"><input id="el" placeholder="Libellé"><button class="btn" onclick="addE()">Ajouter</button></div>
+ <table>${S.expenses.slice(0,12).map(x=>`<tr><td>${x.entry_date}</td><td>${eur(x.amount)}</td><td>${esc(x.label)}</td><td><button class="btn sm sec" onclick="del('expenses','${x.id}')">🗑</button></td></tr>`).join("")}</table></div>`}
+async function saveG(){await sb.from("goals").upsert({monthly_target:+$("#gt").value||300,activity_type:$("#gy").value});await load();render();toast("Objectif enregistré 🎯")}
+async function addI(){if(!$("#ia").value)return;await sb.from("income").insert({entry_date:$("#id").value,amount:+$("#ia").value,note:$("#in").value});await load();confetti();render();toast("Une vente ! 🥳")}
+async function addE(){if(!$("#ea").value||!$("#el").value)return;await sb.from("expenses").insert({entry_date:$("#ed").value,amount:+$("#ea").value,label:$("#el").value});await load();render()}
+function promo(){const dn=JSON.parse(localStorage.ideas||"[]");
+ return`<div class="card"><h2>📣 Boîte à idées de contenu</h2><p class="d">20 idées gratuites pour Pinterest et Instagram. Coche celles que tu as publiées.</p><div class="bar"><i style="width:${pct(dn.length,IDEAS.length)}%"></i></div>
+ ${IDEAS.map((x,i)=>`<label class="idea"><input type="checkbox" ${dn.includes(i)?"checked":""} onchange="tg(${i})">${esc(x)}</label>`).join("")}</div>
+ <div class="alert b">💡 Rythme réaliste : 3 publications par semaine suffisent. Mieux vaut peu et régulier.</div>`}
+function tg(i){let d=JSON.parse(localStorage.ideas||"[]");d=d.includes(i)?d.filter(x=>x!=i):[...d,i];localStorage.ideas=JSON.stringify(d);if(d.includes(i))confetti();render()}
+function help(){return`<div class="card"><h2>🆘 Aides et droits</h2>
+<div class="alert"><b>Arrêt maladie</b> : une activité non autorisée par ton médecin peut réduire ou supprimer tes indemnités. Demande son accord écrit et appelle la CPAM <i>avant</i> de t'immatriculer.</div>
+<div class="alert"><b>France Travail</b> : si tu es inscrite, déclare ta création et ton CA chaque mois à l'actualisation.</div>
+<div class="alert"><b>AAH (si accordée)</b> : en principe, revenus d'activité non pris en compte les 6 premiers mois, puis déclaration trimestrielle du CA net à la CAF (même à 0 €).</div>
+<div class="alert b"><b>MDPH</b> : demande l'orientation pro et l'accompagnement (Cap emploi) pour ton projet.</div>
+<div class="alert v"><b>Immatriculation</b> : gratuite sur formalites.entreprises.gouv.fr, au plus tôt 1 mois avant et au plus tard 15 jours après le début d'activité. ACRE à demander dans les 60 jours.</div>
+<p class="d">Informations générales, pas un avis juridique : confirme ton cas avec les organismes concernés.</p></div>`}
+boot();sb.auth.onAuthStateChange(e=>{if(e=="SIGNED_IN"&&$("#app").classList.contains("hide"))boot()});
+</script></body></html>
